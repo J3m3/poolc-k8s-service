@@ -1,0 +1,15 @@
+# Set the Namespace context first!
+# kubectl config set-context --current --namespace <your_ns>
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-service
+spec:
+  type: ClusterIP
+  selector:
+    app: nginx
+  ports:
+    - port: 8080
+      targetPort: 80
+      protocol: TCP

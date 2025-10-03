@@ -1,0 +1,60 @@
+# Set the Namespace context first!
+# kubectl config set-context --current --namespace <your_ns>
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: stress
+  labels:
+    app: stress
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: stress
+    spec:
+      restartPolicy: Never
+      # `topologySpreadConstraints` does not span mutiple namespaces.
+      # See:
+      #   - https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#implicit-conventions
+      #   - https://kubernetes.io/blog/2020/05/introducing-podtopologyspread/
+      # topologySpreadConstraints:
+      #   - maxSkew: 1
+      #     topologyKey: "kubernetes.io/hostname"
+      #     whenUnsatisfiable: DoNotSchedule
+      #     labelSelector:
+      #       matchLabels:
+      #         app: stress
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                # https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#namespace-selector
+                namespaceSelector: {}
+                labelSelector:
+                  matchLabels:
+                    app: stress
+                topologyKey: "kubernetes.io/hostname"
+      containers:
+        - name: stress
+          image: colinianking/stress-ng:177936d7fbec78d60c27bc2d89393bb824a02941
+          command: ["stress-ng"]
+          args:
+            - "--cpu"
+            - "2"
+            - "--vm"
+            - "1"
+            - "--vm-bytes"
+            - "128M"
+            - "--timeout"
+            - "240s"
+            - "--metrics"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "32Mi"
